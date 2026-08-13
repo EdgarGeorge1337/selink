@@ -34,28 +34,38 @@
   <div class="callout-info">
   <strong>Server Status</strong>
   <hr>
-  <span id="statuscheck">{{Status}}Please wait, retrieving info...</span>
+  <span id="statuscheck">Please wait, retrieving info...</span>
 </div></div>
 
 
 </div>
 
 <script>
-  const updateVariable = () => {
-    fetch('/server/status/')
-  .then(response => response.text())
-  .then(html => {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const scriptTag = doc.querySelector('script');
-    const scriptContent = scriptTag.textContent;
-    const targetElement = document.getElementById('statuscheck');
-    targetElement.innerHTML = html;
-    // execute the script content if necessary
-    eval(scriptContent);
-  }); 
-  };
-setInterval(updateVariable, 1000);
+const statusLabels = {0:'Stopped',1:'Starting',2:'Running',3:'Crashed'};
+const statusColors = {0:'#ff4848',1:'#ffc107',2:'#198754',3:'#ff0000'};
+const statusText  = {0:'#ffffff',1:'#000000',2:'#ffffff',3:'#ffffff'};
+const updateStatus = () => {
+  fetch('/api/status')
+    .then(r => r.json())
+    .then(d => {
+      if (!d.online) {
+        document.getElementById('statuscheck').innerHTML = '<span style="background-color:#ff4848;color:#fff;">Offline</span>';
+        return;
+      }
+      const s = d.status;
+      const label = statusLabels[s] || 'Unknown';
+      const bg = statusColors[s] || '#888';
+      const fg = statusText[s] || '#fff';
+      document.getElementById('statuscheck').innerHTML =
+        `<strong>Status:</strong> <span style="background-color:${bg};color:${fg};padding:2px 6px;border-radius:3px;">${label}</span><br>` +
+        `<strong>Sim Speed:</strong> ${d.simSpeed}<br>` +
+        `<strong>Uptime:</strong> ${d.uptime}s<br>` +
+        `<strong>Players:</strong> ${d.memberCount}`;
+    })
+    .catch(() => {});
+};
+setInterval(updateStatus, 3000);
+updateStatus();
 </script>
 
 

@@ -24,6 +24,8 @@ SELink is a powerful tool that allows Administrators easy access to their Space 
   - [X] Chat monitoring
   - [X] Kick, ban, promote, and demote players
   - [X] Send Messages through Panel
+  - [X] Heal players (Essentials)
+  - [X] Disconnect players
   - [X] Entity list
   - [X] Delete a grid
   - [X] Banned players list
@@ -31,9 +33,12 @@ SELink is a powerful tool that allows Administrators easy access to their Space 
 - [X] Server
   - [X] Console monitoring
   - [X] Start, restart, and stop server
-  - [X] Send commands through console
+  - [X] Send commands through console (AJAX, no page reload)
+  - [X] Quick-action buttons (Save, Clean Floating Objects, Voxel Reset)
   - [X] Copy console
   - [X] Server info and description
+  - [X] Live status widget (sim speed, player count, uptime)
+  - [X] `/api/status` JSON endpoint
   
 - [ ] World
   - [ ] Basic world info
@@ -48,6 +53,7 @@ SELink is a powerful tool that allows Administrators easy access to their Space 
 - [ ] Other
   - [X] Configuratable .env
   - [X] Configuratable style.css
+  - [X] Integration test suite (19/19)
   - [ ] Automatic Updates
   - [ ] Restart SELink server
   
@@ -56,6 +62,10 @@ SELink is a powerful tool that allows Administrators easy access to their Space 
   - [ ] Console monitoring
   - [ ] Send server commands through discord bot
   - [X] Send chat messages through discord bot
+
+## Known Issues / Limitations
+- `POST /api/v1/chat/message` returns 500 — TorchRemote uses `ChatMsg.CustomAuthorName` which was removed in a newer SE update. Send-to-chat from panel will show ok=false until TorchRemote is updated for current SE version.
+- Torch's `/api/v1/players/` endpoint hangs during SE world load (first ~60s after startup). Player list will timeout during this window; it recovers once the world is fully loaded.
 
  ## Users system:
 

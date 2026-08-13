@@ -9,6 +9,7 @@ exports.getAllPlayers = async function () {
   const bearerToken = `${process.env.TORCHREMOTE_TOKEN}`
   const options = {
     url: `${process.env.TORCHREMOTE_ADDRESS}/api/v1/players/`,
+    timeout: 8000,
     headers: {
       'Authorization': `Bearer ${bearerToken}`
     }

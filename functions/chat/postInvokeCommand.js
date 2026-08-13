@@ -5,17 +5,17 @@ const request = require('request');
 require('dotenv').config();
 
 exports.postInvokeCommand = async function (string) {
-  string = JSON.stringify(string)
-  var send = `{"command": ${string} }`
-  JSON.parse(send)
+  // streamed:false avoids the streaming TCP hold-open that blocks the request module indefinitely
+  var send = JSON.stringify({ command: String(string), streamed: false });
   const bearerToken = `${process.env.TORCHREMOTE_TOKEN}`
   const options = {
     url: `${process.env.TORCHREMOTE_ADDRESS}/api/v1/chat/command`,
     body: send,
+    timeout: 8000, // 8s hard timeout — Torch must respond within this window
     headers: {
       'Authorization': `Bearer ${bearerToken}`,
+      'Content-Type': 'application/json',
     }
-    
   };
   return new Promise((resolve) => {
   request.post(options, (error, response, body) => {

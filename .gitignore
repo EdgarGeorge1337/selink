@@ -1,2 +1,6 @@
 .env
 logs.txt
+node_modules/
+selink.db
+logs/
+*.db

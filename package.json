@@ -4,7 +4,7 @@
   "description": "AMPLink is a powerful tool that allows Administrators easy access to their servers.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test --test-reporter=spec test.mjs"
   },
   "keywords": [
     "space-engineers",
@@ -15,8 +15,9 @@
   "author": "sam",
   "license": "ISC",
   "dependencies": {
-    "bcrypt": "^5.0.1",
+    "bcrypt": "^5.1.1",
     "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^13.0.3",
     "bootstrap-icons": "^1.10.3",
     "chalk": "^4.1.2",
     "discord.js": "^14.10.2",

@@ -30,14 +30,10 @@ exports.notify = async function (level, content) {
                 }
             });
         } else {
-            const fsdescriptor = fs.writeFile(log_file_name, log_file_content, function (err) {
+            fs.writeFile(log_file_name, log_file_content, function (err) {
                 if (err) throw err;
                 console.log("[WARN]  ",`Creating new log file ${log_file_name}`)
             });
-            
-            fs.close(fsdescriptor, (err) => {
-                if (err) throw err
-            })
         }      
         
     } else {

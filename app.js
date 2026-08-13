@@ -8,7 +8,6 @@
 
 //Modules
 const express = require('express');
-const mysql = require('mysql');
 const bodyParser = require('body-parser');
 const session = require('express-session');
 const bcrypt = require('bcrypt');
@@ -89,18 +88,13 @@ notify.notify(1,"Starting AMPLink...")
 try {
 
 
-const connection = mysql.createConnection({
-    host: process.env.DATABASE_HOST,
-    user: process.env.DATABASE_ROOT,
-    password: process.env.DATABASE_PASSWORD, //leave empty to '' if none
-    database: process.env.DATABASE
-  });
+const connection = require('./db.js');
 
 connection.connect((error) => {
   if (error) {
-    notify.notify(4, `MySQL connection error:', ${error}\nAMPLink cannot connect to the MySQL server. Ensure that it is running, then start the program again.`)
+    notify.notify(4, `Database connection error: ${error}`)
   } else {
-    notify.notify(1, "Successfully connected to MySQL Database.")
+    notify.notify(1, "Successfully connected to SQLite Database.")
   }
 });
 
@@ -126,6 +120,7 @@ app.use(session({
   secret: token,
   resave: false,
   saveUninitialized: true,
+  cookie: { secure: false, sameSite: 'lax' }
 }));
 
 const limiter = RateLimit({
@@ -160,6 +155,7 @@ app.use(express.static(__dirname + '/views'));
 
 //Set view engine
 app.set('view engine', 'hbs');
+app.set('trust proxy', 1);
 
 
 //call websocket console manager to start logging
@@ -376,6 +372,32 @@ app.get('/logout', (req, res) => {
       });
     } else {
       res.send('<p style="color:#ff4848;"><strong>[AMPLink Websockets Manager]: Invalid session. Please log into AMPLink to resume logging.<strong></p>')
+    }
+  });
+
+  app.get('/api/status', consoleLimiter, async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'unauthorized' });
+    try {
+      var raw = await getStatus.getStatus();
+      if (raw == 500) return res.json({ online: false });
+      var parsed = JSON.parse(raw);
+      res.json({ online: true, status: parsed.status, simSpeed: parsed.simSpeed, uptime: parsed.uptime, memberCount: parsed.memberCount });
+    } catch(e) {
+      res.json({ online: false });
+    }
+  });
+
+  app.post('/panel/players/heal/:name', async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ error: 'unauthorized' });
+    const name = req.params.name;
+    try {
+      await postInvokeCommand.postInvokeCommand(`!heal ${name}`);
+      notify.notify(1, `Heal sent for player ${name}`);
+      if (req.headers['x-requested-with'] === 'XMLHttpRequest') return res.json({ ok: true });
+      res.redirect('/players');
+    } catch(e) {
+      notify.notify(3, e);
+      res.redirect('/players');
     }
   });
 
@@ -656,22 +678,24 @@ app.get('/users', (req, res) => {
   
   app.post('/invokeCommand', async (req, res) => {
     if (req.session.userId) {
-      const command = req.body;
+      const command = req.body.command || '';
 
-      fs.appendFile('./logs.html', `<span style="color:#00ff99;"><b>00:00:00.0000 Server: </b>Running command: !${JSON.stringify(command)}</span><br>`, (err) => { 
+      fs.appendFile('./logs.html', `<span style="color:#00ff99;"><b>00:00:00.0000 Server: </b>Running command: !${command}</span><br>`, (err) => {
         if (err) notify.notify(3, err);
       });
 
-      //console.dir("InvokeCommand:", string)
       var status = (await postInvokeCommand.postInvokeCommand(command));
-      if (status == 503) {
-        //res.redirect('/console');
-        res.render('console.hbs', {errormsg: 'Error: Server is offline.'});
-      } else {
-      //res.redirect('/console');
-      res.render('console.hbs', {errormsg: 'Sent command request to server.'});
+      const cmdOk = status == 200;
+      if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+        return res.json({ ok: cmdOk, status });
       }
-      //res.redirect('/console');
+      if (status == 503) {
+        res.render('console.hbs', {errormsg: 'Error: Server is offline.'});
+      } else if (!cmdOk) {
+        res.render('console.hbs', {errormsg: `Command failed (${status}).`});
+      } else {
+        res.render('console.hbs', {errormsg: 'Command sent.'});
+      }
     }
   });
 
@@ -988,17 +1012,18 @@ app.get('/users', (req, res) => {
         } else {
           var status = (await postSendChatMessage.postSendChatMessage(command, `${process.env.CHAT_AUTHOR}`, 1));
 
-          fs.appendFile('./chat.html', `<span style="color:#00ff99;"><b>00:00:00.0000&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${process.env.CHAT_AUTHOR} (00000000000000000): </b>${command}</span><br>`, (err) => { 
+          fs.appendFile('./chat.html', `<span style="color:#00ff99;"><b>00:00:00.0000&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${process.env.CHAT_AUTHOR} (00000000000000000): </b>${command}</span><br>`, (err) => {
             if (err) notify.notify(3, err);
           });
 
+          if (req.headers['x-requested-with'] === 'XMLHttpRequest') {
+            return res.json({ ok: status == 200, status });
+          }
           if (status == 503) {
-            //res.redirect('/console');
             res.render('chatplayers.hbs', {errormsg: 'Error: Server is offline.'});
           } else {
-          //res.redirect('/console');
-          res.render('chatplayers.hbs', {errormsg: 'Sent message to server.'});
-        }
+            res.render('chatplayers.hbs', {errormsg: 'Sent message to server.'});
+          }
         
         }
         } catch (e) {

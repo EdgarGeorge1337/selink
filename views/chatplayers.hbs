@@ -29,11 +29,12 @@
 		<div class="col-xl-6" name="copyme" style=""><div class="console" id="scroller"><span id="variable">{{variable}}</span></div>
     
     <div class="callout-inverted">
-    <form action="/postMessage" method="POST" style="width: 100%">
-      <label for="string" class="form-label">Actions:</label><br>
-      <input type="text" class="form-control" id="command" name="command" required><br><br>
-      <button type="submit" class="btn btn-success" id="liveToastBtn" style="float:left; margin-right: 10px; margin-top: -40px;">Send Message</button>
-    </form>
+      <label class="form-label">Chat:</label><br>
+      <div style="display:flex;gap:6px;">
+        <input type="text" class="form-control" id="chatInput" placeholder="Send a message..." required>
+        <button onclick="sendChat()" class="btn btn-success">Send</button>
+      </div>
+      <div id="chat-status" style="font-size:0.85em;margin-top:4px;"></div>
     
     <!--Toast
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
@@ -152,33 +153,44 @@ function sortTableByName() {
 <script>
   const updateVariable = () => {
     fetch('/console/chat')
-      .then((response) => response.text())
-      
-      .then((result) => {
-        //JSON.parse(result)
+      .then(r => r.text())
+      .then(result => {
         document.getElementById('variable').innerHTML = result;
         var elem = document.getElementById('scroller');
         elem.scrollTop = elem.scrollHeight;
       });
-      
   };
-
-  setInterval(updateVariable, 1000);
+  setInterval(updateVariable, 2000);
+  updateVariable();
 </script>
 
 <script>
   const updateVariable2 = () => {
     fetch('/players/list')
-      .then((response) => response.text())
-      
-      .then((result) => {
-        //JSON.parse(result)
-        document.getElementById('players').innerHTML = result;
-      });
-      
+      .then(r => r.text())
+      .then(result => { document.getElementById('players').innerHTML = result; });
   };
+  setInterval(updateVariable2, 3000);
+  updateVariable2();
 
-  setInterval(updateVariable2, 1000);
+  function sendChat() {
+    const msg = document.getElementById('chatInput').value.trim();
+    if (!msg) return;
+    document.getElementById('chatInput').value = '';
+    document.getElementById('chat-status').textContent = 'Sending...';
+    fetch('/postMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      body: 'command=' + encodeURIComponent(msg)
+    }).then(r => r.json()).then(d => {
+      document.getElementById('chat-status').textContent = d.ok ? '✓ Sent' : '✗ Server offline';
+      setTimeout(() => { document.getElementById('chat-status').textContent = ''; }, 2000);
+    }).catch(() => { document.getElementById('chat-status').textContent = '✗ Error'; });
+  }
+
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
+  });
 </script>
 
 

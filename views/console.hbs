@@ -37,35 +37,59 @@
     </script>
   </div>
   <div class="col-md-10 callout-inverted" style="position: relative; top:-50px;">
-  <form action="/invokeCommand" method="POST" style="width: 100%">
-  <label for="string" class="form-label">Actions:</label><br>
-  <input type="text" class="form-control" id="command" name="command">
-  <button type="submit" class="btn btn-success" style="float:left; margin-right: 10px; margin-top: 10px;">Send Command</button>
-  
-  
-  </form>
-  <form style="float:left; margin-right: 10px; margin-top: 10px"action="/serverStart" method="POST"><input type="submit" value="Start" class="btn btn-secondary"></form>
-  <form style="float:left; margin-right: 10px; margin-top: 10px" action="/serverRestart" method="POST"><input type="submit" value="Restart" class="btn btn-warning"></form>
-  <form style="float:left; margin-right: 10px; margin-top: 10px"action="/serverStop" method="POST"><input type="submit" value="Shutdown" class="btn btn-danger"></form>
-  <br>{{errormsg}}<br></div>
+  <label class="form-label">Actions:</label><br>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+    <input type="text" class="form-control" id="command" name="command" placeholder="Type a command..." style="flex:1;min-width:200px;">
+    <button onclick="sendCmd()" class="btn btn-success">Send</button>
+  </div>
+  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+    <button onclick="quickCmd('save')" class="btn btn-sm btn-secondary">Save</button>
+    <button onclick="quickCmd('fo delete')" class="btn btn-sm btn-secondary">Clean Floating</button>
+    <button onclick="quickCmd('voxelreset all')" class="btn btn-sm btn-secondary">Clean Voxels</button>
+    <form style="margin:0" action="/serverStart" method="POST"><input type="submit" value="Start" class="btn btn-sm btn-outline-secondary"></form>
+    <form style="margin:0" action="/serverRestart" method="POST"><input type="submit" value="Restart" class="btn btn-sm btn-warning"></form>
+    <form style="margin:0" action="/serverStop" method="POST"><input type="submit" value="Shutdown" class="btn btn-sm btn-danger" onclick="return confirm('Shut down the server?');"></form>
+  </div>
+  <div id="cmd-status" style="margin-top:6px;font-size:0.85em;"></div>
+  </div>
   
 </div>
 
 <script>
   const updateVariable = () => {
     fetch('/console/logs')
-      .then((response) => response.text())
-      
-      .then((result) => {
-        //JSON.parse(result)
+      .then(r => r.text())
+      .then(result => {
         document.getElementById('variable').innerHTML = result;
         var elem = document.getElementById('scroller');
         elem.scrollTop = elem.scrollHeight;
       });
-      
   };
-
   setInterval(updateVariable, 1000);
+
+  function sendCmd() {
+    const cmd = document.getElementById('command').value.trim();
+    if (!cmd) return;
+    document.getElementById('command').value = '';
+    document.getElementById('cmd-status').textContent = 'Sending...';
+    fetch('/invokeCommand', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+      body: 'command=' + encodeURIComponent(cmd)
+    }).then(r => r.json()).then(d => {
+      document.getElementById('cmd-status').textContent = d.ok ? '✓ Sent' : '✗ Server offline';
+      setTimeout(() => { document.getElementById('cmd-status').textContent = ''; }, 2000);
+    }).catch(() => { document.getElementById('cmd-status').textContent = '✗ Error'; });
+  }
+
+  function quickCmd(cmd) {
+    document.getElementById('command').value = cmd;
+    sendCmd();
+  }
+
+  document.getElementById('command').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); sendCmd(); }
+  });
 </script>
 
 

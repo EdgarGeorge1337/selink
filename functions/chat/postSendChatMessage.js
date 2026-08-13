@@ -6,11 +6,7 @@ require('dotenv').config();
 
 exports.postSendChatMessage = async function (string, author, channel) {
 
-  var payload = `{
-    "message": "${string}",
-    "author": "${author}",
-    "channel": ${channel}
-}`
+  var payload = JSON.stringify({ message: string, author: author, channel: channel });
 
   const bearerToken = `${process.env.TORCHREMOTE_TOKEN}`
   const options = {
@@ -18,8 +14,8 @@ exports.postSendChatMessage = async function (string, author, channel) {
     body: payload,
     headers: {
       'Authorization': `Bearer ${bearerToken}`,
+      'Content-Type': 'application/json',
     }
-    
   };
   return new Promise((resolve) => {
   request.post(options, (error, response, body) => {
